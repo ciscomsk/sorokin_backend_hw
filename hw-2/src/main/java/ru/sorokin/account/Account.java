@@ -1,13 +1,27 @@
 package ru.sorokin.account;
 
+import jakarta.persistence.*;
+import ru.sorokin.user.User;
+
+@Entity
+@Table(name = "accounts")
 public class Account {
-    private final int id;
-    private final int userId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User owner;
+
+    @Column(name = "money_amount")
     private int moneyAmount;
 
-    public Account(int id, int userId, int moneyAmount) {
-        this.id = id;
-        this.userId = userId;
+    public Account() {
+    }
+
+    public Account(User owner, int moneyAmount) {
+        this.owner = owner;
         this.moneyAmount = moneyAmount;
     }
 
@@ -15,8 +29,16 @@ public class Account {
         return id;
     }
 
-    public int getUserId() {
-        return userId;
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public User getOwner() {
+        return owner;
+    }
+
+    public void setOwner(User owner) {
+        this.owner = owner;
     }
 
     public int getMoneyAmount() {
@@ -30,11 +52,15 @@ public class Account {
         this.moneyAmount = moneyAmount;
     }
 
+    public int getOwnerId() {
+        return owner.getId();
+    }
+
     @Override
     public String toString() {
         return "Account{" +
                 "id=" + id +
-                ", userId=" + userId +
+                ", ownerId=" + getOwnerId() +
                 ", moneyAmount=" + moneyAmount +
                 '}';
     }
