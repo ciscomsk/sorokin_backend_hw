@@ -4,56 +4,41 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import ru.sorokin.account.Account;
 import ru.sorokin.account.AccountService;
+import ru.sorokin.util.TransactionHelper;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 public class UserService {
-    private int idCounter;
-    private final Map<Integer, User> userMap;
-    private final Set<String> takenLogins;
     private final AccountService accountService;
+    private final TransactionHelper transactionHelper;
 
     @Autowired
-    public UserService(AccountService accountService) {
-        this.idCounter = 0;
-        this.userMap = new HashMap<>();
-        this.takenLogins = new HashSet<>();
+    public UserService(AccountService accountService, TransactionHelper transactionHelper) {
         this.accountService = accountService;
+        this.transactionHelper = transactionHelper;
     }
 
     public User createUser(String login) {
         String normalizedLogin = validateLogin(login);
-        if (takenLogins.contains(normalizedLogin)) {
-            throw new IllegalArgumentException("User already exists with login=%s".formatted(normalizedLogin));
-        }
+        // если нужно свое сообщение об уникальности - нужен отдельный запрос select count(u) where u.login = :login
 
-        idCounter++;
-        User user = new User(idCounter, normalizedLogin, new ArrayList<>());
-        Account defaultAccount = accountService.createAccount(user);
-        user.getAccountList().add(defaultAccount);
-
-        userMap.put(idCounter, user);
-        takenLogins.add(normalizedLogin);
-
-        return user;
-    }
-
-    public User findUserById(Integer id) {
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException("user id must be > 0");
-        }
-
-        User user = userMap.get(id);
-        if (user == null) {
-            throw new IllegalArgumentException("No such user with id=%s".formatted(id));
-        }
-
-        return user;
+        return transactionHelper.executeInTransactionOrJoin(session -> {
+            User user = new User(normalizedLogin, new ArrayList<>());
+            session.persist(user);
+            Account defaultAccount = accountService.createAccount(user);
+            user.getAccountList().add(defaultAccount);
+            return user;
+        });
     }
 
     public List<User> findAll() {
-        return userMap.values().stream().toList();
+        return transactionHelper.executeInTransactionOrJoin(session ->
+                session.createQuery(
+                                "select distinct u from User u left join fetch u.accountList",
+                                User.class)
+                        .getResultList());
     }
 
     private String validateLogin(String login) {

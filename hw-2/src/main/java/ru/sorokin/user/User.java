@@ -1,16 +1,27 @@
 package ru.sorokin.user;
 
+import jakarta.persistence.*;
 import ru.sorokin.account.Account;
 
 import java.util.List;
 
+@Entity
+@Table(name = "users")
 public class User {
-    private final int id;
-    private final String login;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    @Column(name = "login", unique = true)
+    private String login;
+
+    @OneToMany(mappedBy = "owner")
     private List<Account> accountList;
 
-    public User(int id, String login, List<Account> accountList) {
-        this.id = id;
+    public User() {
+    }
+
+    public User(String login, List<Account> accountList) {
         this.login = login;
         this.accountList = accountList;
     }
