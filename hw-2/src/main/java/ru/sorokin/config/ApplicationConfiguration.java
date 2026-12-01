@@ -25,10 +25,10 @@ public class ApplicationConfiguration {
                 .addAnnotatedClass(User.class)
                 .addAnnotatedClass(Account.class)
                 // hibernate.connection.[driver_class|url|username|password] deprecated -> jakarta.persistence.jdbc.[driver|url|user|password]
-                .setProperty("hibernate.connection.driver_class", hibernateProperties.getDriverClass())
-                .setProperty("hibernate.connection.url", hibernateProperties.getUrl())
-                .setProperty("hibernate.connection.username", hibernateProperties.getUsername())
-                .setProperty("hibernate.connection.password", hibernateProperties.getPassword())
+                .setProperty("jakarta.persistence.jdbc.driver", hibernateProperties.getDriverClass())
+                .setProperty("jakarta.persistence.jdbc.url", hibernateProperties.getUrl())
+                .setProperty("jakarta.persistence.jdbc.user", hibernateProperties.getUsername())
+                .setProperty("jakarta.persistence.jdbc.password", hibernateProperties.getPassword())
                 /*
                     WARN: HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect'
                     (remove the property setting and it will be selected by default)
